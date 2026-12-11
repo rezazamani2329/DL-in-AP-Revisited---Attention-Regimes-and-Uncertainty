@@ -152,7 +152,7 @@ Table~\ref{tab:encoders} reports the main comparison. The three encoders lead to
 
 \paragraph{The linear encoder prices individual stocks best.} The ARIMA-based SDF explains 8.0\% of the variation of individual stock returns, against 6.9\% for the LSTM and 6.2\% for the Transformer, and it also has the highest XS-$R^2$ and weighted XS-$R^2$, slightly above the authors' released factor. Because the loading network is itself noisy, we estimate it twice with independent seeds. ARIMA ranks first on EV in both ensembles (0.075 and 0.084), and first among the three encoders in four of five single-network estimates. Holding the loadings fixed, the paired bootstrap places the ARIMA--LSTM EV difference at 0.011 with an interval of $[0.008, 0.013]$, and the ARIMA--Transformer difference at 0.018 with an interval of $[0.013, 0.022]$ (Table~\ref{tab:diffs}). The difference between the two loading ensembles, up to 0.018 for the LSTM, is of the same order as these gaps, so we read the evidence as showing that the ARIMA encoder prices individual stocks at least as well as the deep encoders and consistently ranks first, rather than as a precisely estimated improvement. Differences in XS-$R^2$ are small for all models.
 
-\begin{table}[!htb]\centering\small
+\begin{table}[!htb]\centering\footnotesize\setlength{\tabcolsep}{4pt}
 \caption{Paired differences between encoders, test period 1992--2016.}\label{tab:diffs}
 \begin{tabular}{lccc}\toprule
  & ARIMA $-$ LSTM & ARIMA $-$ Transformer & LSTM $-$ Transformer\\\midrule
