@@ -1,0 +1,16 @@
+\begin{table}[!htbp]\centering\footnotesize
+\caption{Pricing statistics with bootstrap intervals, test period.}\label{tab:app_pricing}
+\begin{tabular}{lccc}\toprule
+Model & EV & XS-$R^2$ & Weighted XS-$R^2$\\\midrule
+ARIMA & 0.080 [0.061, 0.098] & 0.038 [0.003, 0.122] & 0.229 [0.017, 0.307]\\
+LSTM & 0.069 [0.053, 0.085] & 0.034 [$-$0.001, 0.115] & 0.210 [0.009, 0.279]\\
+Transformer & 0.062 [0.047, 0.077] & 0.034 [$-$0.006, 0.111] & 0.206 [0.002, 0.264]\\
+CPZ published & 0.077 [0.059, 0.095] & 0.035 [$-$0.002, 0.125] & 0.212 [0.004, 0.293]\\
+LSTM, reduced schedule & 0.049 [0.038, 0.062] & 0.023 [$-$0.009, 0.102] & 0.167 [$-$0.002, 0.221]\\
+Transformer, reduced schedule & 0.098 [0.075, 0.122] & 0.057 [0.027, 0.121] & 0.270 [0.057, 0.356]\\
+LS & 0.021 [0.015, 0.029] & 0.015 [$-$0.017, 0.068] & 0.080 [$-$0.015, 0.092]\\
+EN & 0.015 [0.010, 0.023] & 0.015 [$-$0.015, 0.057] & 0.058 [$-$0.013, 0.067]\\
+FFN & 0.112 [0.085, 0.140] & 0.049 [0.022, 0.134] & 0.235 [0.045, 0.349]\\\bottomrule
+\end{tabular}
+\par\smallskip\parbox{0.9\linewidth}{\footnotesize Estimates average two independent five-network loading ensembles. Brackets give 95\% percentile intervals from a circular block bootstrap with 12-month blocks, holding the loadings fixed.}
+\end{table}

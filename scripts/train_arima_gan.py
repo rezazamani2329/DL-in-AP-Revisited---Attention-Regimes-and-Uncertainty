@@ -27,8 +27,8 @@ from arima_state import make_gan_factory  # noqa: E402
 parser = argparse.ArgumentParser()
 parser.add_argument("--smoke", action="store_true")
 parser.add_argument("--threads", type=int, default=6)
-parser.add_argument("--spec", choices=["arma", "ar"], default="arma",
-                    help="arma: ARMA(p,q) by AIC (main); ar: AR(p) by BIC (robustness)")
+parser.add_argument("--spec", choices=["arma", "arima", "ar"], default="arma",
+                    help="arma: ARMA(p,q) by AIC (first run); arima: same, excluding redundant AR/MA root pairs; ar: AR(p) by BIC")
 args = parser.parse_args()
 
 CONFIG = {"seeds": list(range(42, 51)), "epochs": [256, 64, 1024], "learning_rate": 0.001,
@@ -41,6 +41,9 @@ CONFIG = {"seeds": list(range(42, 51)), "epochs": [256, 64, 1024], "learning_rat
     "sdf_selection": "highest_validation_raw_sharpe_after_ignore_epoch",
     "stage1_selection": "lowest_validation_unconditional_loss_after_ignore_epoch",
     "sharpe_ddof": 0, "ensemble": "average_raw_weights_then_gross_normalize", "device": "cpu"}
+if args.spec == "arima":
+    CONFIG["macro_state"] = ("ARIMA(p,0,q) one-step forecasts of training-period principal components, p,q<=2 by AIC, "
+                             "excluding fits with nearly cancelling AR and MA roots, parameters fit 1967-1986 only, standardized, tanh")
 if args.spec == "ar":
     CONFIG["macro_state"] = ("AR(p) one-step forecasts of training-period principal components, p<=2 by BIC, "
                              "parameters fit 1967-1986 only, standardized, tanh")
@@ -49,7 +52,7 @@ if args.smoke:
 
 DEVICE = torch.device("cpu")
 torch.set_num_threads(args.threads)
-EXPERIMENT = (Path("/private/tmp/claude-501/s/401726199323/scratchpad") / "arima_smoke") if args.smoke else ROOT / "results" / ("arima_macro_state" if args.spec == "arma" else "ar_macro_state")
+EXPERIMENT = (Path("/private/tmp/claude-501/s/401726199323/scratchpad") / "arima_smoke") if args.smoke else ROOT / "results" / {"arma": "arima_macro_state", "arima": "arima_checked_macro_state", "ar": "ar_macro_state"}[args.spec]
 for name in ["models", "tables", "factors"]:
     (EXPERIMENT / name).mkdir(parents=True, exist_ok=True)
 

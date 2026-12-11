@@ -104,8 +104,12 @@ def main():
             G = u[l:].T @ u[:-l]
             S += (1 - l / (L + 1)) * (G + G.T)
         V = XtX_inv @ S @ XtX_inv
-        arows.append(dict(model=m, alpha_monthly_per_unit_vol=b[0], alpha_t_nw=b[0] / np.sqrt(V[0, 0]),
-                          r2=1 - e.var() / y.var(), mkt_beta=b[1]))
+        se = np.sqrt(np.diag(V))
+        row = dict(model=m, alpha_monthly_per_unit_vol=b[0], alpha_t_nw=b[0] / se[0],
+                   r2=1 - e.var() / y.var(), mkt_beta=b[1])
+        for j, f5 in enumerate(["Mkt-RF", "SMB", "HML", "RMW", "CMA"], start=1):
+            row[f"beta_{f5}"] = b[j]; row[f"t_{f5}"] = b[j] / se[j]
+        arows.append(row)
     a = pd.DataFrame(arows)
     a.to_csv(OUT / "ff5_alphas.csv", index=False)
     print(a.round(3).to_string(index=False))

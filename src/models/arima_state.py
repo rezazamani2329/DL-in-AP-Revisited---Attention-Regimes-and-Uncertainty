@@ -39,7 +39,17 @@ def pca_factors(macro, k, train_months=TRAIN_MONTHS):
     return (macro - mean) @ loadings, loadings
 
 
-def arima_one_step_states(series, train, max_p=2, max_q=2, criterion="aic"):
+def _redundant(res, tol=0.1):
+    """True if an AR root and an MA root (nearly) cancel: a common factor in the ARMA polynomial."""
+    ar, ma = np.asarray(res.arparams), np.asarray(res.maparams)
+    if len(ar) == 0 or len(ma) == 0:
+        return False
+    ar_roots = np.roots(np.r_[1.0, -ar])     # inverse roots of 1 - phi(L)
+    ma_roots = np.roots(np.r_[1.0, ma])      # inverse roots of 1 + theta(L)
+    return bool(np.min(np.abs(ar_roots[:, None] - ma_roots[None, :])) < tol)
+
+
+def arima_one_step_states(series, train, max_p=2, max_q=2, criterion="aic", drop_redundant=False):
     """One-step-ahead ARIMA forecasts for every month, parameters fit on `train` only.
 
     `train` is the training-period part of the series, computed on its own so the
@@ -60,6 +70,8 @@ def arima_one_step_states(series, train, max_p=2, max_q=2, criterion="aic"):
             try:
                 res = ARIMA(train, order=(p, 0, q), trend="c").fit()
             except Exception:
+                continue
+            if drop_redundant and _redundant(res):
                 continue
             ic = res.aic if criterion == "aic" else res.bic
             if np.isfinite(ic) and (best is None or ic < best[0]):
@@ -91,6 +103,8 @@ def build_arima_states(macro, k, train_months=TRAIN_MONTHS, spec="arma"):
     """(T, k) standardized ARIMA states and the chosen ARIMA orders.
 
     spec='arma': ARMA(p,q), p,q<=2, by AIC (main specification).
+    spec='arima': ARMA(p,q), p,q<=2, by AIC, excluding fits whose AR and MA roots nearly
+                 cancel (a redundant common factor; Box and Jenkins).
     spec='ar':   AR(p), p<=2, by BIC (robustness: no MA terms, so no near-cancelling
                  AR/MA roots that turn a white-noise factor into a deterministic cycle).
     """
@@ -101,7 +115,9 @@ def build_arima_states(macro, k, train_months=TRAIN_MONTHS, spec="arma"):
     train_factors, _ = pca_factors(macro[:train_months], k, train_months)
     states, orders = [], []
     for j in range(k):
-        if spec == "ar":
+        if spec == "arima":
+            s, order = arima_one_step_states(factors[:, j], train_factors[:, j], drop_redundant=True)
+        elif spec == "ar":
             s, order = arima_one_step_states(factors[:, j], train_factors[:, j], max_q=0, criterion="bic")
         else:
             s, order = arima_one_step_states(factors[:, j], train_factors[:, j])

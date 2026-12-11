@@ -69,12 +69,12 @@ The original specification of \citet{chen2024deep}: each state is the hidden sta
 Both LSTMs are replaced by causal Transformer encoders \citep{vaswani2017attention} with model dimension 32, four attention heads, two layers, a feedforward dimension of 64 and positional encoding. A causal mask ensures that the state at month $t$ attends only to months up to $t$, and a linear projection followed by $\tanh$ keeps the state dimensions at four and 32. Unlike the LSTM, which passes information forward through a recursive memory, attention lets the state at month $t$ draw directly on any earlier month.
 
 \subsection{Dynamic factor model (ARIMA)}
-The econometric encoder is a dynamic factor model \citep{stock2002forecasting,ludvigson2009macro}. We extract the first $k$ principal components $f_t$ of the 178 standardized series, with loadings estimated on the training period only ($k = 4$ for $h_t$ and $k = 32$ for $\tilde h_t$). For each component we fit an ARIMA$(p,0,q)$ model \citep{box1970time} with $p, q \le 2$ and a constant, chosen by AIC on the training period. The state at month $t$ is the one-step-ahead forecast $E[f_{t+1} \mid f_1, \dots, f_t]$, computed with an explicit causal recursion and the fixed training-period parameters, then standardized with training moments and passed through $\tanh$ so that it has the same bounded range as the LSTM and Transformer states. The selected orders for the four SDF states are ARMA(1,1), ARMA(2,2), ARMA(1,2) and ARMA(1,1). These states contain no trainable parameters: the GAN learns only how to use them.
+The econometric encoder is a dynamic factor model \citep{stock2002forecasting,ludvigson2009macro}. We extract the first $k$ principal components $f_t$ of the 178 standardized series, with loadings estimated on the training period only ($k = 4$ for $h_t$ and $k = 32$ for $\tilde h_t$). Four components explain 33\% of the variation of the series in the training period, and 32 components explain 79\% (Appendix Figure~\ref{fig:app_scree}). For each component we fit an ARIMA$(p,0,q)$ model \citep{box1970time} with $p, q \le 2$ and a constant, chosen by AIC on the training period. Following the parameter-redundancy rule of \citet{box1970time}, we exclude candidate models in which an autoregressive root and a moving-average root nearly coincide (distance below 0.1), since such models are observationally equivalent to a lower-order model but their forecast recursion can generate spurious deterministic cycles. The state at month $t$ is the one-step-ahead forecast $E[f_{t+1} \mid f_1, \dots, f_t]$, computed with an explicit causal recursion and the fixed training-period parameters, then standardized with training moments and passed through $\tanh$ so that it has the same bounded range as the LSTM and Transformer states. The selected orders for the four SDF states are ARIMA(1,0,1), ARIMA(1,0,0), ARIMA(1,0,2) and ARIMA(1,0,1); Appendix Table~\ref{tab:app_arima_orders} lists all orders. These states contain no trainable parameters: the GAN learns only how to use them.
 
 For all three encoders we verify causality by perturbing future macroeconomic inputs and checking that earlier states are unchanged; for the ARIMA states the difference is exactly zero.
 
 \subsection{Hyperparameters and ensemble learning}
-We use the authors' training schedule of 256, 64 and 1,024 epochs for the three stages, with four adversary passes and a 64-epoch warm-up before checkpoint selection, as in the authors' code \citep{chen2024code}. As a robustness check on training budget, we also report a reduced schedule of 16, 4 and 48 epochs for the LSTM and the Transformer. Stage one selects the checkpoint with the lowest validation unconditional loss, and stage three selects the highest validation Sharpe ratio after the warm-up. Neither uses test data. We train nine seeds (42--50) per encoder and form the ensemble by averaging raw stock weights across members before gross normalization.
+Appendix Table~\ref{tab:app_hyper} lists all hyperparameters. We use the authors' training schedule of 256, 64 and 1,024 epochs for the three stages, with four adversary passes and a 64-epoch warm-up before checkpoint selection, as in the authors' code \citep{chen2024code}. As a robustness check on training budget, we also report a reduced schedule of 16, 4 and 48 epochs for the LSTM and the Transformer. Stage one selects the checkpoint with the lowest validation unconditional loss, and stage three selects the highest validation Sharpe ratio after the warm-up. Neither uses test data. We train nine seeds (42--50) per encoder and form the ensemble by averaging raw stock weights across members before gross normalization.
 
 \subsection{Model comparison}
 \paragraph{Sharpe ratios.} We report the monthly Sharpe ratio $SR = \bar F / \hat\sigma_F$ of each SDF factor; annualized values multiply by $\sqrt{12}$.
@@ -136,7 +136,7 @@ FFN & 0.112 & 0.049 & 0.235\\\bottomrule
 
 
 \subsection{Cross section of individual stock returns}\label{sec:encoders}
-Table~\ref{tab:encoders} reports the main comparison. The three encoders lead to SDFs with similar out-of-sample Sharpe ratios, 0.70 (ARIMA), 0.76 (LSTM) and 0.64 (Transformer), but they differ in how they get there and in how well they price individual stocks.
+Table~\ref{tab:encoders} reports the main comparison, and Figure~\ref{fig:cumret} plots the cumulative returns of the SDF factors over the test period. The three encoders lead to SDFs with similar out-of-sample Sharpe ratios, 0.70 (ARIMA), 0.76 (LSTM) and 0.64 (Transformer), but they differ in how they get there and in how well they price individual stocks.
 
 \begin{table}[!htb]\centering\small
 \caption{Encoders of the macroeconomic state inside the GAN SDF.}\label{tab:encoders}
@@ -160,6 +160,11 @@ Table~\ref{tab:encoders} reports the main comparison. The three encoders lead to
 \end{tabular}
 \par\smallskip\parbox{0.92\linewidth}{\footnotesize Nine-seed ensembles under the authors' full training schedule; the three encoders differ only in how the macroeconomic states are built. Intervals are basic 95\% circular block-bootstrap intervals with 12-month blocks. Pricing statistics average two independent five-network loading ensembles; the row ``ensemble 1 / ensemble 2'' shows each separately. FF5 alphas use Newey--West standard errors with six lags.}
 \end{table}
+
+\begin{figure}[!htb]\centering
+\includegraphics[width=0.95\linewidth]{figures/cumulative_returns.png}
+\caption{Cumulative log returns of the SDF factors, test period 1992--2016. Each factor is scaled to 15\% annual volatility.}\label{fig:cumret}
+\end{figure}
 
 \paragraph{The linear encoder matches the deep ones on Sharpe ratios.} The ARIMA encoder's test Sharpe ratio of 0.70 lies between those of the LSTM and the Transformer, and Table~\ref{tab:diffs} shows that neither gap is statistically significant: the ARIMA--LSTM difference of $-0.06$ has a 95\% interval of $[-0.23, 0.07]$, and the ARIMA--Transformer difference of 0.06 an interval of $[-0.15, 0.27]$. The ARIMA states summarize the 178 series with four fixed linear factors and their one-step-ahead forecasts, and they contain no trainable parameters. That they perform as well as a jointly trained LSTM indicates that the information in the macroeconomic history that matters for the SDF is low-dimensional and approximately linear.
 
@@ -204,6 +209,14 @@ SUV & 1.63 (7.1) & 1.56 (6.6) & 1.66 (7.5) & 1.31 (5.6)\\\bottomrule
 \end{tabular}
 \par\smallskip\parbox{0.88\linewidth}{\footnotesize Intercepts in percent per month from time-series regressions of equal-weighted decile spreads on each SDF factor; $t$-statistics in parentheses.}
 \end{table}
+
+\subsection{Structure of the macroeconomic states}\label{sec:structure}
+An advantage of the dynamic factor encoder is that its states can be interpreted. Appendix Tables~\ref{tab:app_factor_groups} and~\ref{tab:app_factor_top} report which series load on each of the four factors used by the SDF network, and Figure~\ref{fig:states} plots the resulting states. The first factor is a \emph{real activity} factor: 65\% of its loadings fall on labor-market and output series, led by industrial production, manufacturing employment and capacity utilization, and it falls sharply in every NBER recession. The second is an \emph{aggregate profitability} factor that loads almost entirely (91\%) on cross-sectional averages of firm profitability and efficiency characteristics such as operating profitability, return on assets and asset turnover. The third is a \emph{valuation and credit} factor that combines stock-market valuation (price level, price--earnings ratio, dividend yield) with corporate bond yields and spreads. The fourth captures \emph{aggregate value ratios} such as book-to-market, assets-to-market and Tobin's $q$, together with hours worked. These four interpretable states, together with their simple linear dynamics, are all the macroeconomic information the ARIMA-based SDF uses. The LSTM and Transformer states, by contrast, are nonlinear functions of the entire history and have no comparable interpretation.
+
+\begin{figure}[!htb]\centering
+\includegraphics[width=0.95\linewidth]{figures/arima_states.png}
+\caption{The four ARIMA macroeconomic states used by the SDF network, 1967--2016. Shaded areas are NBER recessions; dotted lines mark the start of the validation and test periods.}\label{fig:states}
+\end{figure}
 
 \subsection{Performance over time and across regimes}\label{sec:time}
 Figure~\ref{fig:rolling} plots trailing 60-month Sharpe ratios, and Table~\ref{tab:regimes} reports Sharpe ratios by subperiod and regime.
@@ -253,5 +266,82 @@ Our evidence is limited to the data and period of the original study. The declin
 
 \bibliographystyle{plainnat}
 \bibliography{references}
+
+\clearpage
+\appendix
+\renewcommand{\thetable}{A.\arabic{table}}\setcounter{table}{0}
+\renewcommand{\thefigure}{A.\arabic{figure}}\setcounter{figure}{0}
+
+\section{Data}
+Table~\ref{tab:app_sample} reports the number of months and stocks in each period, and Table~\ref{tab:app_macro_groups} groups the 178 macroeconomic series.
+\input{tables/app_sample}
+\input{tables/app_macro_groups}
+
+\section{Estimation details}
+\begin{table}[!htbp]\centering\footnotesize
+\caption{Hyperparameters.}\label{tab:app_hyper}
+\begin{tabular}{ll}\toprule
+\multicolumn{2}{l}{\emph{Common to all encoders (from \citet{chen2024deep})}}\\
+SDF network $\omega$ & two hidden layers of 64 units, ReLU, dropout 0.05\\
+Adversary $g$ & eight bounded instruments\\
+Macroeconomic states & 4 dimensions for $\omega$, 32 for $g$\\
+Optimizer & Adam, learning rate 0.001\\
+Training schedule & 256 / 64 / 1,024 epochs (reduced: 16 / 4 / 48)\\
+Adversary passes; warm-up & 4; 64 epochs\\
+Checkpoint selection & stage 1: validation loss; stage 3: validation Sharpe ratio\\
+Ensemble & nine seeds (42--50), raw weights averaged, then gross-normalized\\\midrule
+\multicolumn{2}{l}{\emph{Encoder-specific}}\\
+LSTM & one recurrent layer per state, hidden size 4 and 32\\
+Transformer & model dimension 32, 4 heads, 2 layers, feedforward 64, causal mask,\\
+ & positional encoding, linear projection and $\tanh$\\
+ARIMA & principal components (training loadings), ARIMA$(p,0,q)$, $p,q \le 2$, AIC,\\
+ & redundant AR/MA root pairs excluded, standardized, $\tanh$;\\
+ & no trainable parameters\\\midrule
+\multicolumn{2}{l}{\emph{Evaluation}}\\
+Loading network & characteristics $\to$ $R^e_{t+1,i}F_{t+1}$, early stopping; five networks averaged,\\
+ & two independent ensembles\\
+Bootstrap & paired circular blocks of 12 months (6 and 24 for sensitivity), 10,000 draws\\\bottomrule
+\end{tabular}
+\end{table}
+
+\input{tables/app_arima_orders}
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=0.75\linewidth]{figures/app_scree.png}
+\caption{Share of the training-period variance of the 178 macroeconomic series explained by each principal component (bars) and cumulatively (line). The dotted line separates the four components used by the SDF network.}\label{fig:app_scree}
+\end{figure}
+
+\input{tables/app_factor_groups}
+\input{tables/app_factor_top}
+
+\section{Additional results}
+\subsection{Individual seeds}
+Table~\ref{tab:app_seeds} and Figure~\ref{fig:app_seeds} report the Sharpe ratios of the 27 individual GAN members. Every ensemble outperforms its average member, and single seeds of all three encoders overlap widely.
+\input{tables/app_seeds}
+\begin{figure}[!htbp]\centering
+\includegraphics[width=0.7\linewidth]{figures/app_seeds.png}
+\caption{Test Sharpe ratios of the nine individual seeds (dots) and the nine-seed ensemble (diamonds) for each encoder.}\label{fig:app_seeds}
+\end{figure}
+
+\subsection{Bootstrap sensitivity}
+\input{tables/app_bootstrap}
+\begin{figure}[!htbp]\centering
+\includegraphics[width=0.75\linewidth]{figures/app_bootstrap.png}
+\caption{Bootstrap distributions of the differences in test Sharpe ratios between encoders (12-month blocks, 10,000 draws).}\label{fig:app_bootstrap}
+\end{figure}
+
+\subsection{Pricing statistics}
+Table~\ref{tab:app_pricing} reports pricing statistics with bootstrap intervals for all models, including the reduced-schedule GANs and the benchmarks.
+\input{tables/app_pricing}
+
+\subsection{Regimes}
+\input{tables/app_regimes}
+\begin{figure}[!htbp]\centering
+\includegraphics[width=0.85\linewidth]{figures/app_regimes.png}
+\caption{Monthly Sharpe ratios of the SDF factors by regime, test period.}\label{fig:app_regimes}
+\end{figure}
+
+\subsection{Exposure to the Fama--French factors}
+\input{tables/app_ff5}
 
 \end{document}
