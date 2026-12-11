@@ -5,7 +5,8 @@ Reads the test-period residuals written by
 for several beta-network seeds S. For every bootstrap draw the same resampled months
 (circular blocks) are applied to every model, and each statistic is averaged over the
 beta seeds, so the intervals reflect sampling uncertainty in months with beta-estimation
-noise averaged out. Point estimates are the seed-averaged full-sample values; the
+noise averaged out. XS-R2 is a ratio of resampled means and its bootstrap distribution
+can be biased, so both basic and percentile intervals are reported. Point estimates are the seed-averaged full-sample values; the
 seed-to-seed range is reported separately.
 
 Output: results/pricing_metrics/pricing_bootstrap.csv (levels) and
@@ -90,7 +91,8 @@ def main():
         for k, n in enumerate(names):
             q = np.quantile(boot[m][:, k], [0.025, 0.975])
             rows.append(dict(model=m, metric=n, estimate=point[m][k], beta_seed_sd=seed_sd[m][k],
-                             basic_lo=2 * point[m][k] - q[1], basic_hi=2 * point[m][k] - q[0]))
+                             basic_lo=2 * point[m][k] - q[1], basic_hi=2 * point[m][k] - q[0],
+                             pct_lo=q[0], pct_hi=q[1]))
     pd.DataFrame(rows).to_csv(OUT / "pricing_bootstrap.csv", index=False)
 
     drows = []
@@ -100,7 +102,7 @@ def main():
             d = boot[a][:, k] - boot[b][:, k]
             q = np.quantile(d, [0.025, 0.975])
             drows.append(dict(model_a=a, model_b=b, metric=n, difference=d0,
-                              basic_lo=2 * d0 - q[1], basic_hi=2 * d0 - q[0],
+                              basic_lo=2 * d0 - q[1], basic_hi=2 * d0 - q[0], pct_lo=q[0], pct_hi=q[1],
                               share_draws_positive=(d > 0).mean()))
     diff = pd.DataFrame(drows)
     diff.to_csv(OUT / "pricing_bootstrap_differences.csv", index=False)
