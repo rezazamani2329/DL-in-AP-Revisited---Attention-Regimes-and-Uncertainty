@@ -88,14 +88,14 @@ class BetaNet(nn.Module):
 
 def fit_beta(x, y, month, seed=0, epochs=60):
     """Unweighted MSE fit of y = R*F on characteristics; early stopping on validation."""
-    torch.manual_seed(seed)
+    torch.manual_seed(seed); shuffle_rng = np.random.default_rng(seed)
     tr = month < 240; va = (month >= 240) & (month < 300)
     X = torch.tensor(x); Y = torch.tensor(y, dtype=torch.float32); 
     net = BetaNet(x.shape[1]); opt = torch.optim.Adam(net.parameters(), lr=1e-3)
     idx = np.nonzero(tr)[0]; vidx = torch.tensor(np.nonzero(va)[0])
     best, best_state, bad = np.inf, None, 0
     for _ in range(epochs):
-        net.train(); np.random.shuffle(idx)
+        net.train(); shuffle_rng.shuffle(idx)
         for s in range(0, len(idx), 8192):
             b = torch.tensor(idx[s:s + 8192])
             opt.zero_grad(); loss = ((net(X[b]) - Y[b]) ** 2).mean(); loss.backward(); opt.step()
@@ -156,9 +156,14 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--datasets", default=str(ROOT.parent / "project " / "datasets"))
     ap.add_argument("--quick", action="store_true", help="only GAN models, fewer epochs")
+    ap.add_argument("--beta-seed", type=int, default=0, help="seed of the (first) beta network")
+    ap.add_argument("--beta-ensemble", type=int, default=1,
+                    help="average loadings over this many beta networks (seeds beta-seed, beta-seed+1, ...)")
+    ap.add_argument("--save-resid", action="store_true",
+                    help="save test-period pricing residuals per model (for the bootstrap)")
     ap.add_argument("--only", default="", help="comma-separated model names; results merged into existing CSVs")
     args = ap.parse_args()
-    out = ROOT / "results/pricing_metrics"; out.mkdir(parents=True, exist_ok=True)
+    out = ROOT / "results/pricing_metrics"; (out / "residuals").mkdir(parents=True, exist_ok=True)
     panel = load_panel(args.datasets); factors = load_factors()
     models = [c for c in factors.columns if (not args.quick or "GAN" in c)]
     if args.only:
@@ -171,10 +176,17 @@ def main():
         F = factors[name].to_numpy()
         Fi = F[panel["month"]].astype(np.float32)
         y = (panel["r"] * Fi * 50).astype(np.float32)
-        beta = fit_beta(panel["x"], y, panel["month"], epochs=15 if args.quick else 60).astype(np.float64)
+        beta = np.mean([fit_beta(panel["x"], y, panel["month"], seed=args.beta_seed + k,
+                                 epochs=15 if args.quick else 60).astype(np.float64)
+                        for k in range(args.beta_ensemble)], axis=0)
         r64 = panel["r"].astype(np.float64); m = panel["month"]
         lam = np.bincount(m, beta * r64, 600) / np.bincount(m, beta * beta, 600)
         eps = r64 - lam[m] * beta
+        if args.save_resid:
+            a, b = SPLITS["test"]; sel = (m >= a) & (m < b)
+            tag = "".join(ch if ch.isalnum() else "_" for ch in name).strip("_")
+            np.savez_compressed(out / "residuals" / f"{tag}__seed{args.beta_seed}_ens{args.beta_ensemble}.npz", eps=eps[sel].astype(np.float32),
+                                r=panel["r"][sel], month=m[sel] - a, slot=panel["slot"][sel], model=name)
         for split, (a, b) in SPLITS.items():
             ev, xs, xs_w = ev_xs(panel["r"], eps, panel["month"], panel["slot"], a, b)
             rows.append(dict(model=name, split=split, EV=ev, XS_R2=xs, XS_R2_weighted=xs_w))

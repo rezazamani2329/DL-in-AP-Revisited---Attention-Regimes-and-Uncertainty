@@ -39,3 +39,6 @@ data/external/*
 # Keep the paper's full-schedule checkpoints
 !results/paper_matched_full_schedule/models/*.pt
 !results/arima_macro_state/models/*.pt
+
+# Large intermediate residual files (regenerate with pricing_metrics.py --save-resid)
+results/pricing_metrics/residuals/
