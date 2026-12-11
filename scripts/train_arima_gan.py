@@ -27,7 +27,7 @@ from arima_state import make_gan_factory  # noqa: E402
 parser = argparse.ArgumentParser()
 parser.add_argument("--smoke", action="store_true")
 parser.add_argument("--threads", type=int, default=6)
-parser.add_argument("--spec", choices=["arma", "arima", "ar"], default="arma",
+parser.add_argument("--spec", choices=["arma", "arima", "ar"], default="arima",
                     help="arma: ARMA(p,q) by AIC (first run); arima: same, excluding redundant AR/MA root pairs; ar: AR(p) by BIC")
 args = parser.parse_args()
 
@@ -52,7 +52,7 @@ if args.smoke:
 
 DEVICE = torch.device("cpu")
 torch.set_num_threads(args.threads)
-EXPERIMENT = (Path("/private/tmp/claude-501/s/401726199323/scratchpad") / "arima_smoke") if args.smoke else ROOT / "results" / {"arma": "arima_macro_state", "arima": "arima_checked_macro_state", "ar": "ar_macro_state"}[args.spec]
+EXPERIMENT = (Path("/private/tmp/claude-501/s/401726199323/scratchpad") / "arima_smoke") if args.smoke else ROOT / "results" / {"arima": "arima_macro_state", "arma": "arima_unscreened_macro_state", "ar": "ar_macro_state"}[args.spec]
 for name in ["models", "tables", "factors"]:
     (EXPERIMENT / name).mkdir(parents=True, exist_ok=True)
 

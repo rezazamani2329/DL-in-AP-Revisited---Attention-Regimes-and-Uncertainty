@@ -2,17 +2,17 @@
 \caption{Differences in Sharpe ratios between encoders by regime.}\label{tab:app_regimes}
 \begin{tabular}{llcc}\toprule
 Regime (months) & Comparison & Difference & 95\% interval\\\midrule
-Expansion (274) & ARIMA $-$ LSTM & $-$0.11 & [$-$0.23, $-$0.01]\\
-Expansion (274) & ARIMA $-$ Transformer & $-$0.01 & [$-$0.19, 0.17]\\
+Expansion (274) & ARIMA $-$ LSTM & $-$0.02 & [$-$0.12, 0.05]\\
+Expansion (274) & ARIMA $-$ Transformer & 0.07 & [$-$0.09, 0.23]\\
 Expansion (274) & LSTM $-$ Transformer & 0.09 & [$-$0.02, 0.22]\\
-Recession (26) & ARIMA $-$ LSTM & 0.20 & [$-$0.50, 0.79]\\
-Recession (26) & ARIMA $-$ Transformer & 0.44 & [$-$0.18, 0.87]\\
+Recession (26) & ARIMA $-$ LSTM & 0.32 & [$-$0.19, 0.97]\\
+Recession (26) & ARIMA $-$ Transformer & 0.57 & [0.13, 0.99]\\
 Recession (26) & LSTM $-$ Transformer & 0.25 & [$-$0.15, 0.41]\\
-High volatility (123) & ARIMA $-$ LSTM & $-$0.00 & [$-$0.27, 0.20]\\
-High volatility (123) & ARIMA $-$ Transformer & 0.19 & [$-$0.09, 0.47]\\
+High volatility (123) & ARIMA $-$ LSTM & 0.07 & [$-$0.15, 0.25]\\
+High volatility (123) & ARIMA $-$ Transformer & 0.26 & [0.01, 0.52]\\
 High volatility (123) & LSTM $-$ Transformer & 0.19 & [0.04, 0.35]\\
-Low volatility (177) & ARIMA $-$ LSTM & $-$0.10 & [$-$0.23, 0.04]\\
-Low volatility (177) & ARIMA $-$ Transformer & $-$0.15 & [$-$0.28, $-$0.03]\\
+Low volatility (177) & ARIMA $-$ LSTM & 0.01 & [$-$0.11, 0.14]\\
+Low volatility (177) & ARIMA $-$ Transformer & $-$0.04 & [$-$0.20, 0.09]\\
 Low volatility (177) & LSTM $-$ Transformer & $-$0.05 & [$-$0.18, 0.07]\\\bottomrule
 \end{tabular}
 \par\smallskip\parbox{0.9\linewidth}{\footnotesize Basic intervals from a circular block bootstrap with 12-month blocks within each regime.}
