@@ -23,11 +23,13 @@ objective, adversary, training schedule and evaluation:
 | Chen, Pelger and Zhu (published) | 2.68 | 1.43 | 0.75 |
 | GAN-LSTM, full schedule (replication) | 2.93 | 1.29 | 0.76 |
 | GAN-Transformer, full schedule | 3.10 | 1.25 | 0.64 |
-| GAN-ARIMA, full schedule | running | | |
+| GAN-ARIMA, full schedule | 2.16 | 1.32 | 0.70 |
 
 Pricing of individual stocks (test): explained variation / cross-sectional R² /
-weighted cross-sectional R² are 0.071 / 0.052 / 0.242 for the LSTM, 0.054 / 0.048 / 0.215
-for the Transformer, and 0.077 / 0.049 / 0.238 for the authors' published SDF.
+weighted cross-sectional R² are 0.082 / 0.056 / 0.250 for ARIMA, 0.071 / 0.052 / 0.242 for the LSTM,
+0.054 / 0.048 / 0.215 for the Transformer, and 0.077 / 0.049 / 0.238 for the authors' published SDF.
+Test Sharpe differences (12-month block bootstrap, 95%): LSTM − Transformer 0.12 [0.02, 0.23];
+LSTM − ARIMA 0.06 [−0.07, 0.23]; ARIMA − Transformer 0.06 [−0.15, 0.26].
 See `results/pricing_metrics/`.
 
 ## Layout
