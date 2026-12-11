@@ -2,7 +2,7 @@
 % Numbers come from results/ in the replication repository; \tbd{} marks values still to fill.
 \documentclass[11pt]{article}
 \usepackage[margin=1in]{geometry}
-\usepackage{amsmath,amssymb,booktabs,array,graphicx,xcolor}
+\usepackage{amsmath,amssymb,booktabs,array,graphicx,xcolor,float,placeins}
 \usepackage[round,authoryear]{natbib}
 \usepackage{hyperref}
 \hypersetup{colorlinks=true,urlcolor=blue,linkcolor=blue,citecolor=blue}
@@ -218,35 +218,50 @@ An advantage of the dynamic factor encoder is that its states can be interpreted
 \caption{The four ARIMA macroeconomic states used by the SDF network, 1967--2016. Shaded areas are NBER recessions; dotted lines mark the start of the validation and test periods.}\label{fig:states}
 \end{figure}
 
+\clearpage
 \subsection{Performance over time and across regimes}\label{sec:time}
-Figure~\ref{fig:rolling} plots trailing 60-month Sharpe ratios, and Table~\ref{tab:regimes} reports Sharpe ratios by subperiod and regime.
+This section asks whether the encoders differ in \emph{when} they perform well. We split the test period in three ways: by time (1992--2003 against 2004--2016), by the business cycle (NBER expansions against recessions) and by market volatility (months with high against low lagged 12-month market volatility, using the training-period median as the threshold). The models are trained once and held fixed; only the evaluation months change. Table~\ref{tab:regimes} collects all results: Panel A reports the Sharpe ratio of each SDF in each period or regime, and Panel B tests whether the encoders differ. Figure~\ref{fig:regimes} shows the same evidence graphically.
 
-\begin{figure}[!htb]\centering
-\includegraphics[width=0.95\linewidth]{figures/rolling_sharpe.png}
-\caption{Trailing 60-month monthly Sharpe ratios of the SDF factors, test period. Each point uses the 60 months ending in that month; models are fixed after training.}\label{fig:rolling}
-\end{figure}
-
-\begin{table}[!htb]\centering\small
-\caption{Monthly Sharpe ratios by subperiod and regime, test period 1992--2016.}\label{tab:regimes}
+\begin{table}[H]\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\caption{Sharpe ratios by subperiod and regime, test period 1992--2016.}\label{tab:regimes}
 \begin{tabular}{lccccc}\toprule
+\multicolumn{6}{l}{\emph{Panel A: Monthly Sharpe ratio}}\\
  & Months & ARIMA & LSTM & Transformer & CPZ released\\\midrule
 1992--2003 & 144 & 1.04 & 1.10 & 0.90 & 1.08\\
 2004--2016 & 156 & \textbf{0.60} & 0.50 & 0.43 & 0.49\\
 \quad Decline & & 0.45 & 0.60 & 0.47 & 0.59\\
-\quad 95\% interval & & [$-$0.09, 0.80] & [0.14, 0.95] & [0.07, 0.84] & [$-$0.01, 1.10]\\\midrule
+\quad 95\% interval & & [$-$0.09, 0.80] & [0.14, 0.95] & [0.07, 0.84] & [$-$0.01, 1.10]\\
 NBER expansion & 274 & 0.78 & 0.80 & 0.70 & 0.84\\
-NBER recession & 26 & \textbf{0.91} & 0.59 & 0.34 & 0.32\\\midrule
+NBER recession & 26 & \textbf{0.91} & 0.59 & 0.34 & 0.32\\
 High volatility & 123 & \textbf{0.76} & 0.69 & 0.49 & 0.60\\
-Low volatility & 177 & 0.90 & 0.89 & 0.93 & 1.00\\\bottomrule
+Low volatility & 177 & 0.90 & 0.89 & 0.93 & 1.00\\\midrule
+\multicolumn{6}{l}{\emph{Panel B: Differences between encoders (95\% interval)}}\\
+ & Months & ARIMA $-$ LSTM & ARIMA $-$ Transformer & LSTM $-$ Transformer & \\\midrule
+NBER expansion & 274 & $-$0.02 [$-$0.12, 0.05] & 0.07 [$-$0.09, 0.23] & 0.09 [$-$0.02, 0.22] & \\
+NBER recession & 26 & 0.32 [$-$0.19, 0.97] & \textbf{0.57 [0.13, 0.99]} & 0.25 [$-$0.15, 0.41] & \\
+High volatility & 123 & 0.07 [$-$0.15, 0.25] & \textbf{0.26 [0.01, 0.52]} & \textbf{0.19 [0.04, 0.35]} & \\
+Low volatility & 177 & 0.01 [$-$0.11, 0.14] & $-$0.04 [$-$0.20, 0.09] & $-$0.05 [$-$0.18, 0.07] & \\\bottomrule
 \end{tabular}
-\par\smallskip\parbox{0.88\linewidth}{\footnotesize Volatility regimes use lagged 12-month market volatility with a threshold equal to the training-period median. Intervals for the decline are basic block-bootstrap intervals with independent resampling of the two subperiods.}
+\par\smallskip\parbox{0.95\linewidth}{\footnotesize Bold in Panel A marks the highest Sharpe ratio among the three encoders where ARIMA ranks first; bold in Panel B marks differences whose 95\% interval excludes zero. Intervals are basic circular block-bootstrap intervals with 12-month blocks; for the decline, the two subperiods are resampled independently. Volatility regimes use lagged 12-month market volatility with a threshold equal to the training-period median.}
 \end{table}
 
-\paragraph{Decay after 2004.} Every SDF earns a much lower Sharpe ratio in the second half of the test period. The authors' own factor falls from 1.08 over 1992--2003 to 0.49 over 2004--2016, and our LSTM-based SDF from 1.10 to 0.50. This decline is significant for the LSTM and the Transformer and borderline for the authors' factor. The ARIMA-based SDF falls from 1.04 to 0.60, the highest of all models after 2004, and its decline is not statistically significant. Its trailing 60-month Sharpe ratio never falls below 0.37, against 0.35 for the LSTM, 0.24 for the authors' factor and 0.21 for the Transformer. A plausible reading is that the more flexible encoders fit relations between the economy and the cross-section that weakened after the training period, consistent with the decline in anomaly returns documented by \citet{mclean2016academic}, while the simpler linear state is less exposed to this decay.
+\begin{figure}[H]\centering
+\includegraphics[width=0.9\linewidth]{figures/rolling_sharpe.png}\\[2pt]
+{\footnotesize (a) Trailing 60-month Sharpe ratio}\\[6pt]
+\includegraphics[width=0.75\linewidth]{figures/app_regimes.png}\\[2pt]
+{\footnotesize (b) Sharpe ratio by regime}
+\caption{Performance over time and across regimes, test period 1992--2016. Panel (a): each point uses the 60 months ending in that month. Panel (b): Sharpe ratios within NBER and volatility regimes. Models are fixed after training.}\label{fig:regimes}
+\end{figure}
 
-\paragraph{Regimes.} In the 274 expansion months, the LSTM and ARIMA encoders perform similarly (0.80 and 0.78; the difference has an interval of $[-0.12, 0.06]$). The encoders separate in difficult times. In the 26 recession months, the ARIMA-based SDF earns 0.91, against 0.59 for the LSTM and about 0.33 for the Transformer and the authors' factor; its advantage over the Transformer is significant (interval $[0.13, 0.99]$), while the difference to the LSTM is not, given so few months. When volatility is high, ARIMA again ranks first (0.76), significantly ahead of the Transformer (interval $[0.01, 0.52]$), and the Transformer also trails the LSTM by 0.19 (interval $[0.04, 0.35]$). The Transformer does well only in calm markets. The deep encoders do best in the calm, expansionary months that dominate the sample, while the linear encoder is the most stable across conditions (Appendix Table~\ref{tab:app_regimes} and Figure~\ref{fig:app_regimes}).
+\paragraph{Over time.} Every SDF earns a much lower Sharpe ratio in the second half of the test period (Panel A and Figure~\ref{fig:regimes}a). The authors' own factor falls from 1.08 to 0.49, and our LSTM-based SDF from 1.10 to 0.50; the decline is significant for the LSTM and the Transformer and borderline for the authors' factor. The ARIMA-based SDF falls from 1.04 to 0.60. Its decline is the only one that is not significant, and it has the highest Sharpe ratio of all models after 2004. Its trailing 60-month Sharpe ratio never falls below 0.37, against 0.35 for the LSTM, 0.24 for the authors' factor and 0.21 for the Transformer. A plausible reading is that the more flexible encoders fit relations between the economy and the cross-section that weakened after the training period, consistent with the decline in anomaly returns documented by \citet{mclean2016academic}, while the simpler linear state is less exposed to this decay.
 
+\paragraph{Business cycle.} In the 274 expansion months, the three encoders perform similarly, and no difference is significant (Panel B). The encoders separate in recessions: the ARIMA-based SDF earns 0.91, against 0.59 for the LSTM and about 0.33 for the Transformer and the authors' factor. The advantage of ARIMA over the Transformer is significant, while its advantage over the LSTM is not, given only 26 recession months.
 
+\paragraph{Volatility.} When volatility is high, ARIMA again ranks first (0.76), significantly ahead of the Transformer, and the LSTM also beats the Transformer significantly. In calm markets all encoders are close, and the Transformer does slightly best.
+
+\paragraph{Summary.} In calm, expansionary months, which dominate the sample, the choice of encoder hardly matters. In difficult times, after 2004, in recessions and in volatile markets, the linear encoder holds up best and the Transformer falls the most. The simplest encoder is therefore also the most stable one.
+
+\FloatBarrier
 \subsection{Statistical and seed uncertainty}\label{sec:uncertainty}
 Three kinds of uncertainty affect comparisons of deep SDFs, and our results show that all three are large.
 
@@ -346,13 +361,6 @@ Table~\ref{tab:app_seeds} and Figure~\ref{fig:app_seeds} report the Sharpe ratio
 \subsection{Pricing statistics}
 Table~\ref{tab:app_pricing} reports pricing statistics with bootstrap intervals for all models, including the reduced-schedule GANs and the benchmarks.
 \input{tables/app_pricing}
-
-\subsection{Regimes}
-\input{tables/app_regimes}
-\begin{figure}[!htbp]\centering
-\includegraphics[width=0.85\linewidth]{figures/app_regimes.png}
-\caption{Monthly Sharpe ratios of the SDF factors by regime, test period.}\label{fig:app_regimes}
-\end{figure}
 
 \subsection{Exposure to the Fama--French factors}
 \input{tables/app_ff5}

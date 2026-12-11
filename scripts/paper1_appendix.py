@@ -210,7 +210,7 @@ def regimes():
         v = [s[(s.regime == g) & (s.model == m)].sharpe.iloc[0] for g in regs]
         ax.bar(np.arange(4) + (i - 1.5) * w, v, w, color=COLORS[m], label=m)
     ax.set_xticks(range(4)); ax.set_xticklabels(regs); ax.set_ylabel("Monthly Sharpe ratio")
-    ax.legend(frameon=False, fontsize=8, ncol=4); ax.spines[["top", "right"]].set_visible(False)
+    ax.legend(frameon=False, fontsize=8, ncol=4, loc="lower center", bbox_to_anchor=(0.5, 1.0)); ax.spines[["top", "right"]].set_visible(False)
     fig.tight_layout(); fig.savefig(FIG / "app_regimes.png", dpi=200); plt.close(fig)
 
 
