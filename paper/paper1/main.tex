@@ -41,6 +41,8 @@ Section~\ref{sec:model} presents the no-arbitrage model and the alternative mode
 \input{literature}
 
 \section{Model}\label{sec:model}
+This section describes the asset pricing model that all our specifications share. We present the no-arbitrage condition that defines the SDF, the adversarial method of moments of \citet{chen2024deep} used to estimate it, and the benchmark models we reproduce. The only part of the model that we later change is the encoder that summarizes the macroeconomic history into state variables; everything described here is held fixed.
+
 \subsection{No-arbitrage asset pricing}
 Following \citet{chen2024deep}, we estimate the SDF directly from the fundamental no-arbitrage condition
 \begin{equation}
@@ -59,6 +61,8 @@ The model is trained on the conditional moment conditions $E[M_{t+1} R^e_{t+1,i}
 Our central comparison is not between different SDF models but between different encoders of the macroeconomic state inside the same GAN; Section~\ref{sec:method} describes them. To place these results in context, we also reproduce the least-squares (LS) and elastic-net (EN) SDFs of \citet{kozak2020shrinking} on 92 characteristic-managed portfolios (above- and below-median legs of each characteristic), a feedforward return-forecasting network (FFN) with hidden layers $[32,16,8]$ whose forecasts are used as portfolio weights, and Fama--French three- and five-factor tangency portfolios estimated on the training period. We also evaluate the SDF factor released by \citet{chen2024code}.
 
 \section{Estimation}\label{sec:method}
+This section explains how the model is estimated and how the three specifications differ. We first describe the networks and the loss function, then the three encoders of the macroeconomic state, the recurrent LSTM of the original paper, the attention-based Transformer and the linear ARIMA dynamic factor model, and finally the training schedule, the ensembles and the measures we use to compare models. The design ensures that any difference in results comes from the encoder alone.
+
 \subsection{Loss function and model architecture}
 The SDF network $\omega$ has two hidden layers of 64 units, and the adversary $g$ produces eight instruments; both take the firm characteristics and a macroeconomic state as inputs. In the original model, $h_t$ (four dimensions) and $\tilde h_t$ (32 dimensions) are the hidden states of two LSTMs run over the 178 macroeconomic series. We compare three ways of constructing these states. Everything else, including the objective, the adversary, the dropout rate of 0.05, the Adam learning rate of 0.001, the training schedule and checkpoint selection, is identical across them.
 
@@ -94,6 +98,8 @@ A single loading network turns out to be noisy: across five random initializatio
 
 
 \section{Empirical results for U.S. equities}\label{sec:empirical}
+This section reports our results. We first describe the data and show that our implementation reproduces \citet{chen2024deep} (Section~\ref{sec:replication}). We then compare the three encoders on Sharpe ratios and on the pricing of individual stocks (Section~\ref{sec:encoders}) and characteristic sorted portfolios (Section~\ref{sec:portfolios}), interpret the ARIMA states (Section~\ref{sec:structure}), study how performance changes over time and across economic regimes (Section~\ref{sec:time}), and assess sampling, seed and evaluation uncertainty (Section~\ref{sec:uncertainty}). Section~\ref{sec:when} draws these results together and discusses when a linear macroeconomic state should be preferred.
+
 \subsection{Data}
 We use the data released by \citet{chen2024deep}: monthly excess returns of U.S. common stocks with 46 firm characteristics, each rank-normalized cross-sectionally to $[-0.5, 0.5]$, and 178 macroeconomic predictors. The sample runs from January 1967 to December 2016 and is split chronologically into a training period (1967--1986, 240 months), a validation period (1987--1991, 60 months) and a test period (1992--2016, 300 months). Only stocks with all characteristics available enter a month, giving between 430 and 2,826 stocks per month. Macroeconomic inputs are standardized with training-period means and standard deviations only. The macroeconomic series are revised data, not real-time vintages. We use no data beyond those of the original study, so every difference we report comes from the model and not from the sample.
 
@@ -195,6 +201,8 @@ Correlation of factors & 0.76 & 0.68 & 0.80\\\bottomrule
 
 
 \subsection{Pricing of characteristic sorted portfolios}\label{sec:portfolios}
+Sharpe ratios and pricing errors of individual stocks summarize performance in one number. This section asks which characteristic-based strategies each SDF explains, which shows how the three SDFs differ in economic content.
+
 The three SDFs are far from identical. The ARIMA-based factor correlates 0.76 with the LSTM-based factor and only 0.63 with the authors' factor, while the LSTM- and Transformer-based factors correlate 0.83 and 0.85 with it. All three earn large Fama--French five-factor alphas, with Newey--West $t$-statistics between 8.6 and 10.7, so none of them repackages standard factors (Appendix Table~\ref{tab:app_ff5}). They also differ in which characteristic spreads they price (Table~\ref{tab:spreads}). All SDFs leave significant alphas on the size and SUV spreads. The momentum spread, however, has an alpha of $-0.32\%$ per month ($t = -0.5$) against the ARIMA-based SDF, compared with $-1.28\%$ ($t = -2.2$) for the LSTM, $-2.33\%$ ($t = -4.6$) for the Transformer and $-2.43\%$ ($t = -4.4$) for the authors' factor. The linear macroeconomic state therefore lets the SDF price momentum, a strategy whose returns depend strongly on market conditions, better than the deep encoders do. The ARIMA-based SDF also leaves the smallest size alpha and insignificant alphas on reversal and book-to-market.
 
 \begin{table}[!htb]\centering\small
@@ -301,11 +309,15 @@ Our evidence is limited to the data and period of the original study. The declin
 \renewcommand{\thefigure}{A.\arabic{figure}}\setcounter{figure}{0}
 
 \section{Data}
+This appendix describes the sample used in the paper: the number of months and stocks in the training, validation and test periods, and the groups of the 178 macroeconomic series that all encoders take as input.
+
 Table~\ref{tab:app_sample} reports the number of months and stocks in each period, and Table~\ref{tab:app_macro_groups} groups the 178 macroeconomic series.
 \input{tables/app_sample}
 \input{tables/app_macro_groups}
 
 \section{Estimation details}
+This appendix gives the details needed to reproduce the estimation: all hyperparameters, the ARIMA orders selected for each principal component, the variance explained by the principal components, and the macroeconomic series that load on each of the four factors used by the SDF network.
+
 \begin{table}[!htbp]\centering\footnotesize
 \caption{Hyperparameters.}\label{tab:app_hyper}
 \begin{tabular}{ll}\toprule
@@ -343,6 +355,8 @@ Bootstrap & paired circular blocks of 12 months (6 and 24 for sensitivity), 10,0
 \input{tables/app_factor_top}
 
 \section{Additional results}
+This appendix reports results that support the main text: the performance of each individual seed, the sensitivity of the bootstrap intervals to the block length, pricing statistics with intervals for all models, and the exposure of each SDF factor to the Fama--French five factors.
+
 \subsection{Individual seeds}
 Table~\ref{tab:app_seeds} and Figure~\ref{fig:app_seeds} report the Sharpe ratios of the 27 individual GAN members. Every ensemble outperforms its average member, and single seeds of all three encoders overlap widely.
 \input{tables/app_seeds}
