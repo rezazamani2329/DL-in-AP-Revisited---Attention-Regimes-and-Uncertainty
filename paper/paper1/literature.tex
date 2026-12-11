@@ -1,7 +1,7 @@
 % Paper 1 -- Section 2: Related literature (draft, 2026-12-10)
 % Citations use natbib-style keys; matching entries are in references.bib.
 
-\section{Related literature}\label{sec:literature}
+\subsection{Related literature}\label{sec:literature}
 
 Our paper connects four strands of work: machine-learning estimates of the stochastic discount factor (SDF), the econometrics of summarizing many macroeconomic series, sequence models and attention in asset pricing, and the robustness and replicability of published return predictability.
 
@@ -18,5 +18,5 @@ The Transformer architecture of \citet{vaswani2017attention} replaces recurrence
 \paragraph{Robustness, replication and inference.}
 A growing literature asks whether published predictability survives new samples and implementation frictions. \citet{mclean2016academic} document that anomaly returns fall substantially after publication, and \citet{hou2020replicating} find that many anomalies fail to replicate once microcaps are controlled for. \citet{jensen2023replication} argue that most factors do replicate once one uses a consistent methodology and a Bayesian view of the evidence. For machine-learning strategies specifically, \citet{avramov2023machine} show that profitability is concentrated in hard-to-arbitrage stocks and weakens markedly under economic restrictions and after transaction costs. \citet{harvey2016cross} emphasize the multiple-testing problem in the factor zoo, and \citet{menkveld2024nonstandard} show that researcher choices create ``non-standard errors'' comparable in size to standard errors. On inference for performance measures, \citet{ledoit2008robust} propose robust tests for Sharpe-ratio differences, and block-resampling methods \citep{politis1994stationary} account for serial dependence in monthly returns. We apply these ideas to deep SDFs: we report paired block-bootstrap intervals for Sharpe-ratio differences, document dispersion across random seeds, and show how performance varies over time and across economic regimes.
 
-\paragraph{Our contribution.}
+\paragraph{Contribution.}
 Relative to this literature, we make three contributions. First, we provide an independent PyTorch reproduction of \citet{chen2024deep} that matches their published out-of-sample Sharpe ratio and pricing performance once the authors' full training schedule is used. Second, we run a controlled experiment on the macroeconomic encoder inside the same no-arbitrage SDF, comparing a linear econometric model (ARIMA on principal components), recurrence (LSTM) and attention (a causal Transformer) under an identical objective, adversary and training budget. Third, we evaluate these encoders on both Sharpe ratios and the pricing of individual stocks, with block-bootstrap inference, seed dispersion, and analysis across time and economic regimes.
