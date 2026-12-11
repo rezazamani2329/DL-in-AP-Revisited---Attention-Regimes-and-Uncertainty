@@ -1,0 +1,4 @@
+split,lstm_transformer_correlation
+train,0.9100627783602624
+validation,0.7916151734872465
+test,0.7987218626095616

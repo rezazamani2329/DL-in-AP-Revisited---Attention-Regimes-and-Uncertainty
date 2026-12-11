@@ -1,0 +1,138 @@
+% Paper 1 -- working draft (restructured from ../asset_pricing_extensions_draft.tex, 2026-12-10)
+% Numbers marked \tbd{} are waiting for the full-schedule run and the final pricing-metric run.
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,booktabs,array,graphicx,xcolor}
+\usepackage[round,authoryear]{natbib}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,urlcolor=blue,linkcolor=blue,citecolor=blue}
+\newcommand{\tbd}[1]{\textcolor{red}{[#1]}}
+
+\title{How Should Deep Learning Read the Economy?\\ARIMA, LSTM, and Transformers in Asset Pricing}
+\author{Reza Zamani\thanks{University of California, Berkeley, Master of Financial Engineering. Code and replication files: \url{https://github.com/rezazamani2329/DL-in-AP-Revisited---Attention-Regimes-and-Uncertainty}.}}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We reproduce the deep-learning stochastic discount factor (SDF) of \citet{chen2024deep} and ask how robust its main findings are. Using the authors' data, an independent PyTorch implementation of their generative adversarial network (GAN) recovers the ranking of models and a factor that correlates 0.80 with the authors' published SDF out of sample, with a test Sharpe ratio of 0.61 against their 0.75. We then make four changes. First, replacing the LSTM macroeconomic encoder with a causal Transformer under an identical objective and training budget \tbd{does / does not} improve out-of-sample Sharpe ratios, while it \tbd{raises} explained variation and cross-sectional $R^2$. Second, all SDFs, including the authors' own, lose about half of their Sharpe ratio after 2004. Third, performance differs across recessions, expansions and volatility regimes. Fourth, paired block-bootstrap intervals contain zero for most model comparisons, including the gap between the original GAN and our reproduction and between attention and recurrence. Deep SDFs price the cross-section out of sample, but the evidence that one architecture dominates another is much weaker than point estimates suggest.
+\end{abstract}
+
+\noindent\textbf{Keywords:} deep learning, machine learning, asset pricing, stochastic discount factor, no-arbitrage, Transformer, attention, replication.\\
+\textbf{JEL codes:} C45, C58, G11, G12.
+
+\section{Introduction}\label{sec:intro}
+
+\citet{chen2024deep} estimate a stochastic discount factor for U.S. equities with three deep-learning components: a feedforward network that maps firm characteristics into SDF portfolio weights, an LSTM that compresses 178 macroeconomic series into a few state variables, and an adversarial network that searches for the conditioning instruments under which the SDF misprices assets the most. Trained on the no-arbitrage condition rather than on return forecasts, their GAN SDF reaches a monthly out-of-sample Sharpe ratio of 0.75 over 1992--2016, well above linear and forecasting-based benchmarks. The paper has become a reference point for machine-learning asset pricing, which makes it important to know how robust its conclusions are.
+
+This paper asks three questions. Can the results be reproduced independently from the authors' data? Does the choice of macroeconomic encoder matter, in particular, does attention summarize the economic state better than recurrence? And how precisely are the performance differences between models estimated, and how stable are they over time and across economic conditions?
+
+We first build an independent PyTorch implementation of the full pipeline, including the linear least-squares and elastic-net SDFs of \citet{kozak2020shrinking}, the feedforward forecasting benchmark, and the three-stage GAN. Using the authors' data, we reproduce the Fama--French benchmarks almost exactly and recover the qualitative ranking of models. Our nine-seed GAN ensemble has a monthly test Sharpe ratio of 0.61, compared with 0.75 reported by the authors, and its factor correlates 0.80 with the authors' published SDF in the test period. Explained variation and cross-sectional $R^2$, computed with the authors' own evaluation procedure, are \tbd{EV, XS-$R^2$} for our GAN and \tbd{EV, XS-$R^2$} for the authors' factor.
+
+We then replace both LSTM encoders in the GAN with causal Transformers, holding the objective, the adversary, the state dimensions and the training schedule fixed. Under the authors' full training schedule, the Transformer reaches a test Sharpe ratio of \tbd{x} against \tbd{y} for the matched LSTM. \tbd{One sentence on EV/XS-R$^2$ and on whether the ranking matches the reduced-schedule result.} Recent work introduces attention across assets inside the SDF \citep{kelly2025aipm,fu2026capt}; our experiment isolates attention over the macroeconomic time series instead.
+
+Finally, we evaluate the saved portfolios over rolling 36- and 60-month windows, across NBER recessions and high- and low-volatility regimes, and with paired block-bootstrap intervals. Three findings stand out. All models, including the authors' published SDF, lose roughly half of their Sharpe ratio after 2004: the authors' factor falls from 1.08 over 1992--2003 to 0.49 over 2004--2016. Rankings change across windows and regimes. And most pairwise differences, including the 0.14 gap between the original GAN and our reproduction, are not statistically distinguishable from zero. Random seeds matter too: individual GAN members range from 0.24 to 0.57 in test Sharpe ratio.
+
+Our results suggest that deep SDFs do price the cross-section out of sample and earn large alphas relative to the Fama--French five-factor model, but that claims about which architecture is best should be made with considerably more caution than single point estimates suggest. Section~\ref{sec:literature} reviews related work, Section~\ref{sec:method} describes the data and models, Section~\ref{sec:replication} reports the reproduction, Sections~\ref{sec:transformer}--\ref{sec:uncertainty} report the extensions, and Section~\ref{sec:conclusion} concludes.
+
+\input{literature}
+
+\section{Data and methodology}\label{sec:method}
+\subsection{Data}
+We use the data released by \citet{chen2024deep}: monthly excess returns of U.S. common stocks with 46 firm characteristics, each rank-normalized cross-sectionally to $[-0.5, 0.5]$, and 178 macroeconomic predictors. The sample runs from January 1967 to December 2016 and is split chronologically into a training period (1967--1986, 240 months), a validation period (1987--1991, 60 months) and a test period (1992--2016, 300 months). Only stocks with all characteristics available enter a month, giving between 430 and 2,826 stocks per month. Macroeconomic inputs are standardized with training-period means and standard deviations only. The macroeconomic series are revised data, not real-time vintages.
+
+\subsection{The SDF and the no-arbitrage objective}
+Following \citet{chen2024deep}, the SDF is a portfolio of excess returns,
+\begin{equation}
+M_{t+1} = 1 - \sum_{i=1}^{N_t} \omega(I_{t,i}, h_t)\, R^e_{t+1,i},
+\end{equation}
+where $I_{t,i}$ are firm characteristics, $h_t$ is a low-dimensional macroeconomic state, and $\omega$ is a feedforward network with two hidden layers of 64 units. The model is trained on the conditional moment conditions $E[M_{t+1} R^e_{t+1,i}\, g(I_{t,i}, \tilde h_t)] = 0$, where an adversarial network $g$ with its own macroeconomic state $\tilde h_t$ chooses eight bounded instruments that maximize pricing errors. Training proceeds in three stages: an unconditional SDF stage, an adversary stage, and a conditional SDF stage. We report results for the SDF factor $F_{t+1} = \sum_i \omega_{t,i} R^e_{t+1,i}$, normalized each month to unit gross exposure.
+
+\subsection{Macroeconomic encoders}
+In the original model, $h_t$ (four dimensions) and $\tilde h_t$ (32 dimensions) are the hidden states of two LSTMs run over the 178 macroeconomic series. We compare three ways of constructing these states. Everything else, including the objective, the adversary, the dropout rate of 0.05, the Adam learning rate of 0.001, the training schedule and checkpoint selection, is identical across them.
+
+\paragraph{LSTM (recurrence).} The original specification of \citet{chen2024deep}: each state is the hidden state of an LSTM that reads the macroeconomic series month by month.
+
+\paragraph{Transformer (attention).} Both LSTMs are replaced by causal Transformer encoders \citep{vaswani2017attention} with model dimension 32, four attention heads, two layers, a feedforward dimension of 64 and positional encoding. A causal mask ensures that the state at month $t$ attends only to months up to $t$, and a linear projection followed by $\tanh$ keeps the state dimensions at four and 32.
+
+\paragraph{ARIMA (dynamic factor).} The econometric benchmark is a dynamic factor model. We extract the first $k$ principal components of the 178 series, with loadings estimated on the training period only ($k = 4$ for $h_t$ and $k = 32$ for $\tilde h_t$). For each component we fit an ARIMA$(p,0,q)$ model with $p, q \le 2$ chosen by AIC, again on the training period only. The state at month $t$ is the one-step-ahead forecast $E[f_{t+1} \mid f_1, \dots, f_t]$, computed with the fixed training-period parameters, standardized with training moments and passed through $\tanh$ so that it has the same bounded range as the LSTM and Transformer states. These states contain no trainable parameters: the GAN learns only how to use them.
+
+For all three encoders we verify causality by perturbing future macroeconomic inputs and by checking that full-sequence and prefix-only states coincide.
+
+\subsection{Training schedule and ensembles}
+Our main specification uses the authors' training schedule of 256, 64 and 1,024 epochs for the three stages, with four adversary passes and a 64-epoch warm-up before checkpoint selection, as in the authors' code \citep{chen2024code}. As a robustness check on training budget, we also report a reduced schedule of 16, 4 and 48 epochs. Stage one selects the checkpoint with the lowest validation unconditional loss, and stage three selects the highest validation Sharpe ratio after the warm-up. Neither uses test data. We train nine seeds (42--50) per architecture and form the ensemble by averaging raw stock weights across members before gross normalization.
+
+\subsection{Benchmarks}
+We reproduce the least-squares (LS) and elastic-net (EN) SDFs of \citet{kozak2020shrinking} on 92 characteristic-managed portfolios (above- and below-median legs of each characteristic), a feedforward return-forecasting network (FFN) with hidden layers $[32,16,8]$ whose forecasts are used as portfolio weights, and Fama--French three- and five-factor tangency portfolios estimated on the training period.
+
+\subsection{Evaluation}
+\paragraph{Sharpe ratios.} We report the monthly Sharpe ratio $SR = \bar F / \hat\sigma_F$ of each SDF factor; annualized values multiply by $\sqrt{12}$.
+
+\paragraph{Explained variation and cross-sectional $R^2$.} We follow the authors' evaluation code exactly. The loading $\beta_{t,i}$ is proportional to $E_t[R^e_{t+1,i} F_{t+1}]$ and is estimated by a feedforward network of the 46 characteristics fit to $R^e_{t+1,i} F_{t+1}$ on the training period, with early stopping on validation. Each month, the systematic component is the cross-sectional projection $\hat R_{t+1} = (\beta_t^\top R_{t+1} / \beta_t^\top \beta_t)\,\beta_t$, and $\epsilon_{t+1,i} = R^e_{t+1,i} - \hat R_{t+1,i}$. Then
+\begin{align}
+\text{EV} &= 1 - \frac{\frac{1}{T}\sum_t \frac{1}{N_t}\sum_i \epsilon_{t+1,i}^2}{\frac{1}{T}\sum_t \frac{1}{N_t}\sum_i (R^e_{t+1,i})^2}, &
+\text{XS-}R^2 &= 1 - \frac{\frac{1}{N}\sum_i \big(\frac{1}{T_i}\sum_t \epsilon_{t+1,i}\big)^2}{\frac{1}{N}\sum_i \big(\frac{1}{T_i}\sum_t R^e_{t+1,i}\big)^2},
+\end{align}
+and the weighted XS-$R^2$ weights stock $i$ by its number of observations $T_i$. Applied to the authors' published SDF, our implementation gives test values of 0.077, 0.049 and 0.238, against 0.07, 0.04 and 0.22 in the authors' code output, which confirms that the procedure matches.
+
+\paragraph{Pricing errors on characteristic spreads.} For six characteristics we form equal-weighted top-minus-bottom decile spreads and report the intercept of a time-series regression of each spread on the SDF factor over the test period.
+
+\paragraph{Time variation, regimes and uncertainty.} Rolling Sharpe ratios use complete trailing 36- and 60-month windows of the test period with models held fixed. Regimes use the NBER recession indicator \citep{fredusrec} (26 recession and 274 expansion months) and a lagged 12-month market-volatility indicator with a threshold equal to the training-period median. Confidence intervals for Sharpe ratios and their differences come from a paired circular block bootstrap with 12-month blocks; we report basic pointwise intervals and simultaneous intervals based on the maximum absolute centered statistic, and check 6- and 24-month blocks for sensitivity.
+
+\section{Reproducing Chen, Pelger and Zhu}\label{sec:replication}
+Table~\ref{tab:sharpe} compares monthly Sharpe ratios with those reported by \citet{chen2024deep}. The Fama--French benchmarks match to within 0.01 in every period, which confirms that our data alignment, excess returns and evaluation are consistent with the original. The linear SDFs are close out of sample: LS reaches 0.41 against 0.42, and EN 0.41 against 0.50. Our GAN ensemble reaches 0.61 against 0.75, or 82\% of the published value, and remains the best model in every period. Its factor correlates 0.80 with the authors' published SDF over the test period and 0.82 over the full sample.
+
+\begin{table}[!htb]\centering\small
+\caption{Monthly Sharpe ratios of SDF factors: replication versus \citet{chen2024deep}.}\label{tab:sharpe}
+\begin{tabular}{lcccccc}\toprule
+ & \multicolumn{2}{c}{Train 1967--86} & \multicolumn{2}{c}{Validation 1987--91} & \multicolumn{2}{c}{Test 1992--2016}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Model & Ours & Paper & Ours & Paper & Ours & Paper\\\midrule
+FF-3 & 0.27 & 0.27 & $-$0.09 & $-$0.09 & 0.20 & 0.19\\
+FF-5 & 0.47 & 0.48 & 0.40 & 0.40 & 0.22 & 0.22\\
+LS & 2.02 & 1.80 & 0.76 & 0.58 & 0.41 & 0.42\\
+EN & 1.12 & 1.37 & 1.03 & 1.15 & 0.41 & 0.50\\
+FFN & 0.66 & 0.45 & 0.84 & 0.42 & 0.57 & 0.44\\
+GAN & 2.22 & 2.68 & 1.18 & 1.43 & 0.61 & 0.75\\\bottomrule
+\end{tabular}
+\end{table}
+
+The FFN is the one model that beats the paper, and the reason is mechanical. Its portfolio, built from return forecasts, is 40--50\% net long, correlates $+0.27$ with the market, and earns an average of 6.3\% in January against 1.4\% in other months. It therefore carries market and small-stock exposure that the other, roughly market-neutral SDFs do not, and its Sharpe ratio is not directly comparable.
+
+Sharpe ratios measure the SDF as a portfolio, but the central claim of \citet{chen2024deep} is about pricing. Table~\ref{tab:pricing} reports explained variation and cross-sectional $R^2$ for individual stocks in the test period, computed as in the authors' code. Here the replication gap is larger than the Sharpe ratios suggest. The authors' SDF explains 7.7\% of the variation of individual returns, against 2.6\% for our GAN, and its weighted XS-$R^2$ is 0.24 against 0.15. Two factors that are highly correlated can therefore price the cross-section quite differently. By these measures our GAN is not better than the linear LS SDF.
+
+\begin{table}[!htb]\centering\small
+\caption{Pricing performance on individual stocks, test period 1992--2016.}\label{tab:pricing}
+\begin{tabular}{lccc}\toprule
+Model & EV & XS-$R^2$ & Weighted XS-$R^2$\\\midrule
+GAN, \citet{chen2024deep} published factor & 0.077 & 0.049 & 0.238\\
+GAN, our replication & 0.026 & 0.036 & 0.152\\
+LS & 0.034 & 0.039 & 0.189\\
+EN & 0.016 & 0.020 & 0.069\\
+FFN & 0.093 & 0.044 & 0.220\\\bottomrule
+\end{tabular}
+\par\smallskip\parbox{0.8\linewidth}{\footnotesize Loadings are estimated by a feedforward network of the characteristics fit to $R^e_{t+1,i}F_{t+1}$ on the training period; see Section~\ref{sec:method}. The FFN's high EV partly reflects its net market exposure.}
+\end{table}
+
+Finally, all SDF factors earn large alphas relative to the Fama--French five-factor model in the test period, with $t$-statistics between 7.4 (LS) and 12.1 (the authors' GAN), and five-factor $R^2$ between 0.03 and 0.28. The deep SDFs are therefore not repackaged versions of standard factors. A single SDF factor does not, however, price every characteristic spread: the top-minus-bottom SUV spread keeps a significant alpha against every model, including the authors', and the size spread against every model except the net-long FFN (Appendix Table~\ref{tab:spreads}).
+
+\tbd{Appendix table tab:spreads from results/pricing\_metrics/decile\_alphas.csv; figure of cumulative returns, ours vs official.}
+
+\section{Attention versus recurrence for the macroeconomic state}\label{sec:transformer}
+\tbd{Full-schedule results; reduced schedule as training-budget robustness.}
+
+\section{Performance over time and across regimes}\label{sec:time}
+% Rolling 36/60-month Sharpe; 1992--2003 vs 2004--2016 split; NBER and volatility regimes.
+\tbd{From Codes 09--10, rerun on full-schedule portfolios.}
+
+\section{Statistical uncertainty}\label{sec:uncertainty}
+% Paired block bootstrap (Code 012) and seed dispersion.
+\tbd{From Code 012, rerun on full-schedule portfolios.}
+
+\section{Conclusion}\label{sec:conclusion}
+\tbd{Rewrite once results are final.}
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+\end{document}
