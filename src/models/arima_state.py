@@ -39,7 +39,7 @@ def pca_factors(macro, k, train_months=TRAIN_MONTHS):
     return (macro - mean) @ loadings, loadings
 
 
-def arima_one_step_states(series, train, max_p=2, max_q=2):
+def arima_one_step_states(series, train, max_p=2, max_q=2, criterion="aic"):
     """One-step-ahead ARIMA forecasts for every month, parameters fit on `train` only.
 
     `train` is the training-period part of the series, computed on its own so the
@@ -61,8 +61,9 @@ def arima_one_step_states(series, train, max_p=2, max_q=2):
                 res = ARIMA(train, order=(p, 0, q), trend="c").fit()
             except Exception:
                 continue
-            if np.isfinite(res.aic) and (best is None or res.aic < best[0]):
-                best = (res.aic, (p, 0, q), res)
+            ic = res.aic if criterion == "aic" else res.bic
+            if np.isfinite(ic) and (best is None or ic < best[0]):
+                best = (ic, (p, 0, q), res)
         _, order, res = best
     # Apply the fixed training parameters to the full series with an explicit
     # causal recursion (regression with ARMA errors around the constant mean):
@@ -86,8 +87,13 @@ def arima_one_step_states(series, train, max_p=2, max_q=2):
     return states, order
 
 
-def build_arima_states(macro, k, train_months=TRAIN_MONTHS):
-    """(T, k) standardized ARIMA states and the chosen ARIMA orders."""
+def build_arima_states(macro, k, train_months=TRAIN_MONTHS, spec="arma"):
+    """(T, k) standardized ARIMA states and the chosen ARIMA orders.
+
+    spec='arma': ARMA(p,q), p,q<=2, by AIC (main specification).
+    spec='ar':   AR(p), p<=2, by BIC (robustness: no MA terms, so no near-cancelling
+                 AR/MA roots that turn a white-noise factor into a deterministic cycle).
+    """
     macro = np.asarray(macro, dtype=np.float64)
     factors, _ = pca_factors(macro, k, train_months)
     # Training scores computed separately: identical inputs to the ARIMA fit
@@ -95,7 +101,10 @@ def build_arima_states(macro, k, train_months=TRAIN_MONTHS):
     train_factors, _ = pca_factors(macro[:train_months], k, train_months)
     states, orders = [], []
     for j in range(k):
-        s, order = arima_one_step_states(factors[:, j], train_factors[:, j])
+        if spec == "ar":
+            s, order = arima_one_step_states(factors[:, j], train_factors[:, j], max_q=0, criterion="bic")
+        else:
+            s, order = arima_one_step_states(factors[:, j], train_factors[:, j])
         states.append(s)
         orders.append(order)
     states = np.column_stack(states)
@@ -122,7 +131,7 @@ class ARIMAStateEncoder(nn.Module):
         return self.states[:, : x.shape[1]].to(x.device)
 
 
-def make_gan_factory(base_gan_cls, macro_np):
+def make_gan_factory(base_gan_cls, macro_np, spec="arma"):
     """Return a GAN constructor that also accepts kind='ARIMA'.
 
     For 'LSTM'/'Transformer' it defers to the original class. For 'ARIMA' it builds
@@ -135,8 +144,8 @@ def make_gan_factory(base_gan_cls, macro_np):
         if kind != "ARIMA":
             return base_gan_cls(kind)
         if not cache:
-            cache[4], cache["orders4"] = build_arima_states(macro_np, 4)
-            cache[32], cache["orders32"] = build_arima_states(macro_np, 32)
+            cache[4], cache["orders4"] = build_arima_states(macro_np, 4, spec=spec)
+            cache[32], cache["orders32"] = build_arima_states(macro_np, 32, spec=spec)
         model = base_gan_cls("LSTM")
         model.sdf_macro_encoder = ARIMAStateEncoder(cache[4])
         model.cond_macro_encoder = ARIMAStateEncoder(cache[32])

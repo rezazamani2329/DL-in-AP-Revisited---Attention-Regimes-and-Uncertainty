@@ -1,0 +1,33 @@
+factor,variable,group,loading
+1,ipmansics,Output and income,0.17514823219310993
+1,indpro,Output and income,0.1738715890001507
+1,usgood,Labor market,0.17308165250575247
+1,cumfns,Output and income,0.17267011082608175
+1,payems,Labor market,0.17059115112803097
+1,manemp,Labor market,0.1678850829545976
+1,ipfpnss,Output and income,0.1626151644205745
+1,dmanemp,Labor market,0.15962342742718857
+2,op,Aggregate firm characteristics,0.24338977006254559
+2,cto,Aggregate firm characteristics,0.24203492341825833
+2,ato,Aggregate firm characteristics,0.2393792098074694
+2,rna,Aggregate firm characteristics,0.23752362649065903
+2,e2p,Aggregate firm characteristics,0.223378659819627
+2,roa,Aggregate firm characteristics,0.2169247060109491
+2,prof,Aggregate firm characteristics,0.21667875552028032
+2,roe,Aggregate firm characteristics,0.21048506818797613
+3,s&p_pe_ratio,Stock market,0.19921915517718913
+3,baa,Interest rates and spreads,-0.19708274527508363
+3,s&p_div_yield,Stock market,-0.19117563122655393
+3,s&p_500,Stock market,0.18951588536972686
+3,baaffm,Interest rates and spreads,0.1873720965105929
+3,s&p:_indust,Stock market,0.1850143742587994
+3,aaaffm,Interest rates and spreads,0.18018763508602526
+3,aaa,Interest rates and spreads,-0.1801388163888396
+4,beme,Aggregate firm characteristics,0.17521146206905602
+4,a2me,Aggregate firm characteristics,0.17402974371628055
+4,q,Aggregate firm characteristics,-0.17182571065282803
+4,s2p,Aggregate firm characteristics,0.1668921938389919
+4,cf2p,Aggregate firm characteristics,0.15122260917978791
+4,awhman,Labor market,-0.14767162245351173
+4,pcm,Aggregate firm characteristics,-0.14232061757611195
+4,ces0600000007,Labor market,-0.14162737994974942

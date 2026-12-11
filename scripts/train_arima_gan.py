@@ -27,6 +27,8 @@ from arima_state import make_gan_factory  # noqa: E402
 parser = argparse.ArgumentParser()
 parser.add_argument("--smoke", action="store_true")
 parser.add_argument("--threads", type=int, default=6)
+parser.add_argument("--spec", choices=["arma", "ar"], default="arma",
+                    help="arma: ARMA(p,q) by AIC (main); ar: AR(p) by BIC (robustness)")
 args = parser.parse_args()
 
 CONFIG = {"seeds": list(range(42, 51)), "epochs": [256, 64, 1024], "learning_rate": 0.001,
@@ -39,12 +41,15 @@ CONFIG = {"seeds": list(range(42, 51)), "epochs": [256, 64, 1024], "learning_rat
     "sdf_selection": "highest_validation_raw_sharpe_after_ignore_epoch",
     "stage1_selection": "lowest_validation_unconditional_loss_after_ignore_epoch",
     "sharpe_ddof": 0, "ensemble": "average_raw_weights_then_gross_normalize", "device": "cpu"}
+if args.spec == "ar":
+    CONFIG["macro_state"] = ("AR(p) one-step forecasts of training-period principal components, p<=2 by BIC, "
+                             "parameters fit 1967-1986 only, standardized, tanh")
 if args.smoke:
     CONFIG.update(seeds=[42], epochs=[2, 1, 2], ignore_epoch=0, sub_epoch=1)
 
 DEVICE = torch.device("cpu")
 torch.set_num_threads(args.threads)
-EXPERIMENT = (Path("/private/tmp/claude-501/s/401726199323/scratchpad") / "arima_smoke") if args.smoke else ROOT / "results" / "arima_macro_state"
+EXPERIMENT = (Path("/private/tmp/claude-501/s/401726199323/scratchpad") / "arima_smoke") if args.smoke else ROOT / "results" / ("arima_macro_state" if args.spec == "arma" else "ar_macro_state")
 for name in ["models", "tables", "factors"]:
     (EXPERIMENT / name).mkdir(parents=True, exist_ok=True)
 
@@ -65,7 +70,7 @@ panels = {split: tgp.load_panel(DATASETS_ROOT / "char" / filenames[split], DATES
           for split, (a, b) in tgp.SPLITS.items()}
 
 # kind='ARIMA' builds the original GAN with fixed ARIMA macro states.
-tgp.GAN = make_gan_factory(tgp.GAN, macro_np)
+tgp.GAN = make_gan_factory(tgp.GAN, macro_np, spec=args.spec)
 
 fingerprint = tgp.fingerprint_files([MACRO_PATH, *[DATASETS_ROOT / "char" / f for f in filenames.values()],
     ROOT / "src" / "models" / "transformer_gan_paper.py", ROOT / "src" / "models" / "arima_state.py"])
@@ -76,8 +81,8 @@ fingerprint = tgp.fingerprint_files([MACRO_PATH, *[DATASETS_ROOT / "char" / f fo
 from arima_state import build_arima_states  # noqa: E402
 z = macro.clone(); z[:, 300:] += 100 * torch.randn_like(z[:, 300:])
 for k in (4, 32):
-    a, orders = build_arima_states(macro_np, k)
-    b, _ = build_arima_states(z[0].numpy(), k)
+    a, orders = build_arima_states(macro_np, k, spec=args.spec)
+    b, _ = build_arima_states(z[0].numpy(), k, spec=args.spec)
     assert np.abs(a[:300] - b[:300]).max() == 0, "ARIMA state uses future data"
     pd.DataFrame({"component": range(k), "order": [str(o) for o in orders]}).to_csv(
         EXPERIMENT / "tables" / f"arima_orders_{k}.csv", index=False)
