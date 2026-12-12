@@ -32,7 +32,7 @@ M = pd.read_csv(R / "tables/member_summary.csv")
 I = pd.read_csv(R / "tables/post_intervals.csv").set_index("pair")
 chk = pd.read_csv(ROOT / "results/frozen_oos_2017_2025_check_stocks/tables/ensemble_sharpe.csv").set_index("period")
 labels = {"1992-2016 (test)": "1992--2016 (original test period)", "2017-2025 (new)": "2017--2025 (new data)",
-          "2017-2019": "\\quad 2017--2019", "2020-2021": "\\quad 2020--2021", "2022-2025": "\\quad 2022--2025"}
+          "2017-2019": "\\quad 2017--2019", "2020-2021": "\\quad 2020--2021 (COVID-19)", "2022-2025": "\\quad 2022--2025"}
 L = [r"\begin{table}[H]\centering\small", r"\caption{Post-publication performance, 2017--2025}\label{tab:post}",
      r"\begin{tabular}{lcccc}\toprule", r"& ARIMA & LSTM & Transformer & Market \\\midrule",
      r"\multicolumn{5}{l}{\emph{Panel A: Monthly Sharpe ratio of the nine-seed ensemble}}\\"]
@@ -72,7 +72,7 @@ def row(label, vals, fmt="{:.2f}"):
 L.append(row("All months", [S.loc["1992-2016 (test)", m] for m in MOD] + [S.loc["2017-2025 (new)", m] for m in MOD]))
 for lab, key in [("High volatility", "High volatility"), ("Low volatility", "Low volatility")]:
     L.append(row(lab, [rg.loc[("1992-2016", key), m] for m in MOD] + [rg.loc[("2017-2025", key), m] for m in MOD]))
-L.append("Excluding 2020--2021 & & & & " + " & ".join(f"{rg.loc[('2017-2025','Excluding 2020-2021'), m]:.2f}" for m in MOD) + r" \\")
+L.append("Excluding COVID-19 (2020--21) & & & & " + " & ".join(f"{rg.loc[('2017-2025','Excluding 2020-2021'), m]:.2f}" for m in MOD) + r" \\")
 mk = [rg.loc[(p, "All months"), "Market"] for p in ("1992-2016", "2017-2025")]
 mx = rg.loc[("2017-2025", "Excluding 2020-2021"), "Market"]
 L.append(f"\\quad Market (excl.\\ 2020--21) & \\multicolumn{{3}}{{c}}{{{mk[0]:.2f}}} & \\multicolumn{{3}}{{c}}{{{mk[1]:.2f} ({mx:.2f})}} \\\\\\midrule")
@@ -80,7 +80,7 @@ L.append(r"\multicolumn{7}{l}{\emph{Panel B: Alpha on the Fama--French five fact
 L.append(row("Alpha", [fr.loc[(m, p), "alpha"] for p in ("1992-2016", "2017-2025") for m in MOD]))
 L.append("\\quad $t$-statistic & " + " & ".join(f"({fr.loc[(m, p), 'alpha_t']:.1f})" for p in ("1992-2016", "2017-2025") for m in MOD) + r" \\")
 for sub in ("2017-2019", "2020-2021", "2022-2025"):
-    L.append(f"\\quad Alpha {sub.replace('-', '--')} & & & & " + " & ".join(f"{fr.loc[(m, sub), 'alpha']:.2f} ({fr.loc[(m, sub), 'alpha_t']:.1f})" for m in MOD) + r" \\")
+    L.append(f"\\quad Alpha {sub.replace('-', '--')}{' (COVID-19)' if sub == '2020-2021' else ''} & & & & " + " & ".join(f"{fr.loc[(m, sub), 'alpha']:.2f} ({fr.loc[(m, sub), 'alpha_t']:.1f})" for m in MOD) + r" \\")
 L.append(row("Profitability (RMW) loading", [fr.loc[(m, p), "RMW"] for p in ("1992-2016", "2017-2025") for m in MOD]) + r"\midrule")
 L.append(r"\multicolumn{7}{l}{\emph{Panel C: Pricing of individual stocks}}\\")
 L.append(row("Explained variation (EV)", [pr.loc[(m, p), "EV"] for p in ("1992-2016", "2017-2025") for m in MOD], "{:.3f}"))
