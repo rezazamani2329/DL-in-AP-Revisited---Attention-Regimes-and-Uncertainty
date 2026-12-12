@@ -55,3 +55,50 @@ L += [r"\bottomrule\end{tabular}",
       r"Intervals are basic block-bootstrap intervals with 12-month blocks and 10,000 draws.\end{minipage}", r"\end{table}"]
 (TAB / "post2016.tex").write_text("\n".join(L) + "\n")
 print("\n".join(L))
+
+# ---------------- side-by-side table: pricing, alphas, regimes (results/post2016_analysis)
+A = ROOT / "results/post2016_analysis"
+pr = pd.read_csv(A / "pricing.csv").set_index(["model", "period"])
+fr = pd.read_csv(A / "factor_regressions.csv").set_index(["model", "period"])
+rg = pd.read_csv(A / "regimes.csv").set_index(["period", "regime"])
+MOD = ["ARIMA", "LSTM", "Transformer"]
+L = [r"\begin{table}[H]\centering\small", r"\setlength{\tabcolsep}{4pt}\caption{The original and the new period side by side}\label{tab:post_side}",
+     r"\begin{tabular}{lcccccc}\toprule",
+     r"& \multicolumn{3}{c}{1992--2016} & \multicolumn{3}{c}{2017--2025}\\\cmidrule(lr){2-4}\cmidrule(lr){5-7}",
+     r"& ARIMA & LSTM & Transf. & ARIMA & LSTM & Transf.\\\midrule",
+     r"\multicolumn{7}{l}{\emph{Panel A: Sharpe ratio}}\\"]
+def row(label, vals, fmt="{:.2f}"):
+    return label + " & " + " & ".join(fmt.format(v) for v in vals) + r" \\"
+L.append(row("All months", [S.loc["1992-2016 (test)", m] for m in MOD] + [S.loc["2017-2025 (new)", m] for m in MOD]))
+for lab, key in [("High volatility", "High volatility"), ("Low volatility", "Low volatility")]:
+    L.append(row(lab, [rg.loc[("1992-2016", key), m] for m in MOD] + [rg.loc[("2017-2025", key), m] for m in MOD]))
+L.append("Excluding 2020--2021 & & & & " + " & ".join(f"{rg.loc[('2017-2025','Excluding 2020-2021'), m]:.2f}" for m in MOD) + r" \\")
+mk = [rg.loc[(p, "All months"), "Market"] for p in ("1992-2016", "2017-2025")]
+mx = rg.loc[("2017-2025", "Excluding 2020-2021"), "Market"]
+L.append(f"\\quad Market (excl.\\ 2020--21) & \\multicolumn{{3}}{{c}}{{{mk[0]:.2f}}} & \\multicolumn{{3}}{{c}}{{{mk[1]:.2f} ({mx:.2f})}} \\\\\\midrule")
+L.append(r"\multicolumn{7}{l}{\emph{Panel B: Alpha on the Fama--French five factors and momentum (\% per month)}}\\")
+L.append(row("Alpha", [fr.loc[(m, p), "alpha"] for p in ("1992-2016", "2017-2025") for m in MOD]))
+L.append("\\quad $t$-statistic & " + " & ".join(f"({fr.loc[(m, p), 'alpha_t']:.1f})" for p in ("1992-2016", "2017-2025") for m in MOD) + r" \\")
+for sub in ("2017-2019", "2020-2021", "2022-2025"):
+    L.append(f"\\quad Alpha {sub.replace('-', '--')} & & & & " + " & ".join(f"{fr.loc[(m, sub), 'alpha']:.2f} ({fr.loc[(m, sub), 'alpha_t']:.1f})" for m in MOD) + r" \\")
+L.append(row("Profitability (RMW) loading", [fr.loc[(m, p), "RMW"] for p in ("1992-2016", "2017-2025") for m in MOD]) + r"\midrule")
+L.append(r"\multicolumn{7}{l}{\emph{Panel C: Pricing of individual stocks}}\\")
+L.append(row("Explained variation (EV)", [pr.loc[(m, p), "EV"] for p in ("1992-2016", "2017-2025") for m in MOD], "{:.3f}"))
+L.append(row("Cross-sect.\\ $R^2$ (weighted)", [pr.loc[(m, p), "XS_R2_weighted"] for p in ("1992-2016", "2017-2025") for m in MOD], "{:.3f}"))
+L += [r"\bottomrule\end{tabular}",
+      r"\begin{minipage}{0.95\linewidth}\footnotesize\vspace{4pt} Nine-seed ensembles estimated on 1967--1991 and never re-estimated. "
+      r"Volatility regimes split months by lagged 12-month market volatility at its 1967--1986 median. "
+      r"Alphas are intercepts of regressions of the SDF return on the Fama--French five factors and momentum, with Newey--West $t$-statistics (six lags). "
+      r"EV and cross-sectional $R^2$ use loading networks trained on 1967--1986 and early-stopped on 1987--1991 (average of five networks), applied unchanged to both periods; "
+      r"the 1992--2016 values therefore differ slightly from Table~\ref{tab:pricing}.\end{minipage}", r"\end{table}"]
+(TAB / "post2016_side.tex").write_text("\n".join(L) + "\n")
+
+roll = pd.read_csv(A / "rolling_sharpe.csv", parse_dates=["date"]).set_index("date")
+fig, ax = plt.subplots(figsize=(8, 3.2))
+for m in ["ARIMA", "LSTM", "Transformer", "Market"]:
+    ax.plot(roll.index, roll[m], color=COLORS[m], lw=1.3, ls="--" if m == "Market" else "-", label=m)
+ax.axhline(0, color="k", lw=0.5); ax.axvline(pd.Timestamp("2017-01-01"), color="k", lw=0.8, ls=":")
+ax.set_ylabel("Rolling 60-month\nmonthly Sharpe ratio")
+ax.legend(frameon=False, ncol=4, fontsize=8, loc="lower center", bbox_to_anchor=(0.5, 1.0)); ax.spines[["top", "right"]].set_visible(False)
+fig.tight_layout(); fig.savefig(FIG / "post2016_rolling.png", dpi=200); plt.close(fig)
+print("\n".join(L))

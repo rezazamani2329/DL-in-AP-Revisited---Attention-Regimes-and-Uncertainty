@@ -1,0 +1,24 @@
+\begin{table}[H]\centering\small
+\setlength{\tabcolsep}{4pt}\caption{The original and the new period side by side}\label{tab:post_side}
+\begin{tabular}{lcccccc}\toprule
+& \multicolumn{3}{c}{1992--2016} & \multicolumn{3}{c}{2017--2025}\\\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+& ARIMA & LSTM & Transf. & ARIMA & LSTM & Transf.\\\midrule
+\multicolumn{7}{l}{\emph{Panel A: Sharpe ratio}}\\
+All months & 0.79 & 0.76 & 0.64 & 0.12 & 0.14 & 0.20 \\
+High volatility & 0.75 & 0.69 & 0.50 & 0.13 & 0.17 & 0.24 \\
+Low volatility & 0.90 & 0.91 & 0.96 & 0.11 & 0.11 & 0.15 \\
+Excluding 2020--2021 & & & & 0.28 & 0.34 & 0.37 \\
+\quad Market (excl.\ 2020--21) & \multicolumn{3}{c}{0.15} & \multicolumn{3}{c}{0.23 (0.19)} \\\midrule
+\multicolumn{7}{l}{\emph{Panel B: Alpha on the Fama--French five factors and momentum (\% per month)}}\\
+Alpha & 0.75 & 0.75 & 0.58 & 0.14 & 0.10 & 0.13 \\
+\quad $t$-statistic & (9.3) & (9.8) & (9.1) & (1.2) & (0.8) & (0.9) \\
+\quad Alpha 2017--2019 & & & & 0.23 (3.8) & 0.39 (6.2) & 0.44 (5.2) \\
+\quad Alpha 2020--2021 & & & & -0.44 (-1.6) & -0.48 (-2.8) & -0.55 (-2.4) \\
+\quad Alpha 2022--2025 & & & & 0.27 (1.2) & 0.23 (1.2) & 0.19 (1.0) \\
+Profitability (RMW) loading & 0.14 & 0.07 & 0.14 & 0.22 & 0.16 & 0.25 \\\midrule
+\multicolumn{7}{l}{\emph{Panel C: Pricing of individual stocks}}\\
+Explained variation (EV) & 0.079 & 0.059 & 0.060 & 0.081 & 0.062 & 0.063 \\
+Cross-sect.\ $R^2$ (weighted) & 0.222 & 0.187 & 0.204 & 0.037 & 0.021 & 0.025 \\
+\bottomrule\end{tabular}
+\begin{minipage}{0.95\linewidth}\footnotesize\vspace{4pt} Nine-seed ensembles estimated on 1967--1991 and never re-estimated. Volatility regimes split months by lagged 12-month market volatility at its 1967--1986 median. Alphas are intercepts of regressions of the SDF return on the Fama--French five factors and momentum, with Newey--West $t$-statistics (six lags). EV and cross-sectional $R^2$ use loading networks trained on 1967--1986 and early-stopped on 1987--1991 (average of five networks), applied unchanged to both periods; the 1992--2016 values therefore differ slightly from Table~\ref{tab:pricing}.\end{minipage}
+\end{table}
