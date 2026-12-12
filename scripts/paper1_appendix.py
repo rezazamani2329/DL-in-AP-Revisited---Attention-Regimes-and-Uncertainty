@@ -77,7 +77,7 @@ def macro_groups():
     table("app_macro_groups", "Groups of the 178 macroeconomic series.", "tab:app_macro_groups",
           "Group & Series", rows, "lr",
           "Groups follow the FRED-MD classification of \\citet{mccracken2016fred}; the Welch--Goyal predictors and "
-          "cross-sectional averages of the 46 firm characteristics complete the set of \\citet{chen2024deep}.")
+          "cross-sectional averages of the 46 firm characteristics complete the set of CPZ.")
 
 
 def arima_orders():
