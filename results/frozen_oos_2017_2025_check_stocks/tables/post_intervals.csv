@@ -1,0 +1,7 @@
+pair,diff,lo,hi
+ARIMA - LSTM,-0.023,-0.139,0.102
+ARIMA - Transformer,-0.088,-0.231,0.07
+LSTM - Transformer,-0.065,-0.161,0.037
+ARIMA Sharpe,0.117,-0.219,0.407
+LSTM Sharpe,0.14,-0.221,0.451
+Transformer Sharpe,0.205,-0.116,0.463

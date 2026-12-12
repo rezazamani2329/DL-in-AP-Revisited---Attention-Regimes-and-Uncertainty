@@ -1,0 +1,13 @@
+model,split,mean,std
+ARIMA,post,0.096,0.1
+ARIMA,test,0.547,0.084
+ARIMA,train,1.798,0.298
+ARIMA,validation,1.026,0.16
+LSTM,post,0.083,0.1
+LSTM,test,0.533,0.112
+LSTM,train,2.496,0.35
+LSTM,validation,0.944,0.233
+Transformer,post,0.13,0.082
+Transformer,test,0.475,0.072
+Transformer,train,2.605,0.475
+Transformer,validation,0.931,0.132
