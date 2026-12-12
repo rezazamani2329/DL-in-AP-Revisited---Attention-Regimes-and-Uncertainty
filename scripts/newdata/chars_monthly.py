@@ -6,6 +6,7 @@ return of month t and characteristics known at the end of month t-1.
   r36_13  t-36..t-13             LT_Rev  t-60..t-13
   LME     market cap at t-1      LTurnover volume/shares at t-1
   MktBeta 60-month (min 24) regression slope on the market, ending t-1
+  Rel2High split-adjusted price at t-1 / its maximum month-end value over t-12..t-1
   D2P     dividends per share July(y-1)..June(y) / market cap June(y), updated each July
 """
 import numpy as np, pandas as pd
@@ -81,6 +82,18 @@ def build():
     c = c.merge(june[["permno", "year", "D2P"]], on=["permno", "year"], how="left")
     c = c.drop(columns=["_div12", "_me", "year"])
     c = c[c.ret.notna()]
+    # Rel2High: split-adjusted month-end price at t-1 over its maximum in t-12..t-1.
+    # Computed from the CIZ (v2) file for all years so the adjustment factor is consistent.
+    v = pd.read_parquet(V2, columns=["permno", "date", "prc", "cfacpr"])
+    v["ym"] = pd.to_datetime(v.date).dt.to_period("M")
+    v["pa"] = v.prc.astype(float).abs() / v.cfacpr.astype(float).where(v.cfacpr.astype(float) > 0)
+    v = v.sort_values(["permno", "ym"]).drop_duplicates(["permno", "ym"])
+    rh = []
+    for p, g in v.groupby("permno", sort=False):
+        idx = pd.period_range(g.ym.min(), g.ym.max(), freq="M")
+        pa = g.set_index("ym").pa.reindex(idx)
+        rh.append(pd.DataFrame({"permno": p, "ym": idx + 1, "Rel2High": (pa / pa.rolling(12, min_periods=1).max()).values}))
+    c = c.merge(pd.concat(rh), on=["permno", "ym"], how="left")
     c.to_parquet(f"{RAW}/chars_monthly.parquet")
     print(c.shape, c.ym.min(), c.ym.max())
 

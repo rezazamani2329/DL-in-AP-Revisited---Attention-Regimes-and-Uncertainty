@@ -7,7 +7,7 @@ select m.permno, m.permco, m.mthcaldt as date, m.mthret as ret, m.mthretx as ret
        m.mthprc as prc, m.shrout, m.mthvol as vol, m.mthcap as mcap,
        m.primaryexch as exch, m.sharetype, m.securitytype, m.securitysubtype,
        m.usincflg, m.issuertype, m.tradingstatusflg as tstat, m.siccd,
-       m.mthdelflg as delflg
+       m.mthdelflg as delflg, m.mthcumfacpr as cfacpr
 from crsp.msf_v2 m
 where m.mthcaldt between '1960-01-01' and '2025-12-31'
 """
